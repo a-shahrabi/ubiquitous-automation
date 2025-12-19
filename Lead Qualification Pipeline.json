@@ -1,0 +1,413 @@
+{
+  "name": "Lead Qualification Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "12rW1C_AAEa35oxZNSITVniy84zpwoKkSCd0FEP1gc3o",
+          "mode": "list",
+          "cachedResultName": "Lead Form Responses",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12rW1C_AAEa35oxZNSITVniy84zpwoKkSCd0FEP1gc3o/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 731502502,
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12rW1C_AAEa35oxZNSITVniy84zpwoKkSCd0FEP1gc3o/edit#gid=731502502"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "4bf0c35b-dccb-4902-9bfb-b5711f4e5202",
+      "name": "Google Sheets Trigger",
+      "credentials": {
+        "googleSheetsTriggerOAuth2Api": {
+          "id": "SI34PZK2CQBSSDcs",
+          "name": "Google Sheets Trigger account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f6bd9fae-7ea1-440d-aaad-ee8f1c55c8d6",
+              "name": "name",
+              "value": "={{$json.Name}}",
+              "type": "string"
+            },
+            {
+              "id": "6103778a-3d79-4bb3-86eb-2d719510d27f",
+              "name": "email",
+              "value": "={{$json.Email}}",
+              "type": "string"
+            },
+            {
+              "id": "4147e1f4-7ae5-45aa-81d5-6a6e2005e666",
+              "name": "company",
+              "value": "={{$json.Company}}",
+              "type": "string"
+            },
+            {
+              "id": "9983fb01-8eaa-4147-bef9-b3d136fa3850",
+              "name": "message",
+              "value": "={{$json.Message}}",
+              "type": "string"
+            },
+            {
+              "id": "e28c78f9-ded4-4775-b327-01cec391c97f",
+              "name": "timestamp",
+              "value": "={{$json.Timestamp}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -80,
+        0
+      ],
+      "id": "72399d6a-a17a-434f-8396-2593b9e40298",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "998fa102-50c3-4277-8451-bfc6e6737a53",
+              "leftValue": "={{$json.message}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        0
+      ],
+      "id": "86c85f06-493b-4d38-8831-c087e273d1b2",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "=You are a lead qualification assistant for a B2B SaaS company.\n\nAnalyze this demo request and classify it.\n\nINPUT:\n- Name: {{ $json.name }}\n- Email: {{ $json.email }}\n- Company: {{ $json.company }}\n- Message: {{ $json.message }}\n\nTASK:\nClassify the intent into exactly one category:\n- ACTIVE_BUYER\n- EVALUATING\n- TIRE_KICKER\n- UNCLEAR\n\nAssign urgency score 1-5:\n- 5 = wants to buy now\n- 3 = interested, no timeline\n- 1 = browsing\n\nRespond with ONLY this JSON:\n{\"intent\":\"CATEGORY\",\"urgency\":NUMBER,\"reasoning\":\"1-2 sentences\"}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        352,
+        0
+      ],
+      "id": "03a2f891-b184-40fa-aea0-4f4d6c9bee58",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "ZfxiEtDFejXjelyv",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.intent }}\n",
+                    "rightValue": "ACTIVE_BUYER",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "83afedf9-8e18-4b37-8882-9b88ffb44fff"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8ca4b1b3-a015-4c70-9379-afdf6c0161c8",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "EVALUATING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "953d0258-2e76-4807-a2c0-31f92f840341",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "notEmpty",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1088,
+        -144
+      ],
+      "id": "5499af67-c744-4707-9bcb-56d759cc329e",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#lead-alerts",
+          "mode": "name"
+        },
+        "text": "=🔥 *HOT LEAD ALERT*  *Name:* {{ $json.name }} *Email:* {{ $json.email }} *Company:* {{ $json.company }}  *Message:* {{ $json.message }}  *AI Analysis* • Intent: {{ $json.intent }} • Urgency: {{ $json.urgency }}/5 • Reason: {{ $json.reasoning }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1280,
+        -112
+      ],
+      "id": "d36baecc-b9fd-48c3-b32e-f379f2a06d86",
+      "name": "Send a message",
+      "webhookId": "4559d113-7697-49f3-87eb-6c1edd454abc",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "GwSn96KakLvnb6cP",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const aiResponse = $input.first().json.message.content;\n\ntry {\n  const parsed = JSON.parse(aiResponse);\n  return {\n    intent: parsed.intent || 'UNCLEAR',\n    urgency: parsed.urgency || 1,\n    reasoning: parsed.reasoning || 'Missing fields'\n  };\n} catch (e) {\n  return {\n    intent: 'PARSE_ERROR',\n    urgency: 1,\n    reasoning: 'Invalid JSON'\n  };\n}\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        0
+      ],
+      "id": "e688749d-1203-43ea-9dac-450e179dcfdb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        912,
+        -144
+      ],
+      "id": "811c02a6-a63d-4ffe-b5aa-dc6497ae43e5",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {
+    "Google Sheets Trigger": [
+      {
+        "json": {
+          "Timestamp": "12/18/2025 19:46:21",
+          "Name": "Ard",
+          "Email": "Shahrabi",
+          "Company": "BeeAI",
+          "Message": "Hi, this is a test!"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Google Sheets Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "652fcc03-e47b-4a8e-8cde-7c0f3fac6316",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8a2d220989bb63f9f1fc4ebea328ff9820104a2e913d67186a73a041f21fddb3"
+  },
+  "id": "fxxQnIitH5w7bbj2",
+  "tags": []
+}
